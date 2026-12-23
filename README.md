@@ -54,12 +54,13 @@ uv sync
 pip install .
 ```
 
-### 2. 配置行情源和飞书
+### 2. 配置行情源（无须飞书）
 
-```bash
-cp .env.example .env
-# 填写飞书 Webhook URL，再按需修改 DATA_PROVIDER
-```
+默认使用 TickFlow 免费日 K 服务，无需 API Key。飞书 Webhook 已改为可选；未配置时，选股结果写入 `reports/YYYY-MM-DD.md`。
+
+本仓库已提供 GitHub Actions 自动任务：每个 A 股交易日北京时间 19:15 执行，并将 Markdown 报告作为 Actions Artifact 保存 30 天。也可在 GitHub 仓库的 Actions 页面手动运行 `Sequoia-X daily A-share screening`。
+
+首次运行会自动回填历史行情；后续运行复用 GitHub Actions 缓存的 SQLite 数据库并增量更新。GitHub 托管运行器的缓存并非永久数据库备份，若缓存被清理，系统会重新回填。
 
 | 行情源 | 设置 |
 | --- | --- |
@@ -105,7 +106,7 @@ python main.py
 
 Docker Compose 在北京时间周一至周五 19:15 执行日常任务。容器使用 `linux/amd64`，因为锁定的 AkShare 依赖需要 x86-64。Apple Silicon 和其他 ARM 主机需要 Docker 的 amd64 模拟支持。
 
-首次部署先复制 `.env.example` 为 `.env`，填好行情源和飞书配置，并注释未使用的策略 Webhook 占位项。
+本仓库的 GitHub Actions 部署不需要 `.env`、飞书账号或 Webhook。若自行在服务器上部署，才需要按需配置环境变量。
 
 从宿主机 cron 迁移时，先停用旧的定时任务并等待正在运行的任务退出，再复用或迁移 `./data` 下各数据源的 SQLite 文件。自定义主库路径时，可在 `.env` 中设置 `DB_PATH=/app/data/custom.db`。
 
