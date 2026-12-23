@@ -28,8 +28,7 @@ def _notify(strategy: BaseStrategy, notifier: FeishuNotifier) -> None:
     name = type(strategy).__name__
     selected = strategy.run()
     logger.info("%s 选出 %d 只股票", name, len(selected))
-    if selected:
-        notifier.send(symbols=selected, strategy_name=name, webhook_key=strategy.webhook_key)
+    notifier.send(symbols=selected, strategy_name=name, webhook_key=strategy.webhook_key)
 
 
 def _run_daily(settings: Settings) -> None:
