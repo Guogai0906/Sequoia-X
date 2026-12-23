@@ -166,7 +166,12 @@ class AkShareProvider:
         return caps
 
     def trading_days(self, start: date, end: date) -> set[date] | None:
-        calendar_method = self.client.calendar_trade_date_hist_sina
+        calendar_method = getattr(self.client, "calendar_trade_date_hist_sina", None)
+        if calendar_method is None:
+            # Support older locked AkShare releases before the 1.20.45 rename.
+            calendar_method = getattr(self.client, "tool_trade_date_hist_sina", None)
+        if calendar_method is None:
+            raise ProviderError("AkShare 交易日历接口不可用")
         frame = self._call(calendar_method, "交易日历")
         if frame.empty or "trade_date" not in frame:
             raise ProviderError("AkShare 交易日历为空或缺少日期")
