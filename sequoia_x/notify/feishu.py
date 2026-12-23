@@ -1,6 +1,7 @@
 """飞书通知模块：将选股结果通过 Webhook 推送至飞书群。"""
 
 import json
+from pathlib import Path
 
 import requests
 
@@ -172,6 +173,25 @@ class FeishuNotifier:
         """
         url = self.settings.get_webhook_url(webhook_key)
         payload = self._build_card(symbols, strategy_name)
+
+        if not url:
+            today = shanghai_today()
+            report_dir = Path("reports")
+            report_dir.mkdir(parents=True, exist_ok=True)
+            report_path = report_dir / f"{today}.md"
+            names = self._get_stock_names(symbols)
+            lines = [f"## {strategy_name}", "", f"- 日期：{today}", f"- 选股数量：{len(symbols)}", "", "| 股票代码 | 股票名称 | 行情链接 |", "|---|---|---|"]
+            for code in symbols:
+                xq_code = self._to_xueqiu_code(code)
+                lines.append(f"| {code} | {names.get(code, '未知')} | [雪球](https://xueqiu.com/S/{xq_code}) |")
+            if not symbols:
+                lines.append("| — | 本策略当日无符合条件股票 | — |")
+            with report_path.open("a", encoding="utf-8") as report:
+                if report.tell() == 0:
+                    report.write(f"# Sequoia-X 每日选股报告：{today}\\n\\n")
+                report.write("\\n".join(lines) + "\\n\\n")
+            logger.info("已写入本地选股报告：%s", report_path)
+            return
 
         try:
             resp = requests.post(
