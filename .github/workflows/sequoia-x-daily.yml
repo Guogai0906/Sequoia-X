@@ -1,0 +1,65 @@
+name: Sequoia-X daily A-share screening
+
+on:
+  schedule:
+    # 19:15 China Standard Time (UTC+8) = 11:15 UTC, Monday-Friday
+    - cron: "15 11 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sequoia-x-daily
+  cancel-in-progress: false
+
+jobs:
+  screening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.11
+
+      - name: Install project and dependencies
+        run: uv sync --locked
+
+      - name: Restore local market database
+        uses: actions/cache@v4
+        with:
+          path: data/*.db
+          key: sequoia-x-market-db-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            sequoia-x-market-db-${{ runner.os }}-
+
+      - name: Create data directory
+        run: mkdir -p data reports
+
+      - name: Backfill history on first run
+        run: |
+          if [ ! -s data/sequoia_v2_tickflow.db ]; then
+            echo "No TickFlow database cache found; starting initial historical backfill."
+            uv run python main.py --backfill
+          else
+            echo "Restored TickFlow database found; skipping initial backfill."
+          fi
+
+      - name: Run daily screening
+        run: uv run python main.py
+
+      - name: Upload screening report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sequoia-x-report-${{ github.run_id }}
+          path: reports/*.md
+          if-no-files-found: warn
+          retention-days: 30
