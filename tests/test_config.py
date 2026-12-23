@@ -22,19 +22,13 @@ def test_env_overrides_default(db_path: str, monkeypatch) -> None:
 
 
 # Feature: sequoia-x-v2, Property 2: 缺失必填字段触发 ValidationError
-def test_missing_required_field_raises() -> None:
-    """属性 2：缺少 feishu_webhook_url 时，实例化 Settings 应抛出 ValidationError。"""
-    import os
+def test_feishu_webhook_is_optional() -> None:
+    """飞书 Webhook 缺省时仍可创建配置，供本地报告模式使用。"""
     from sequoia_x.core.config import Settings
-    # 确保环境变量中没有该字段
-    env_backup = os.environ.pop("FEISHU_WEBHOOK_URL", None)
-    try:
-        with pytest.raises(ValidationError) as exc_info:
-            Settings(_env_file=None)
-        assert "feishu_webhook_url" in str(exc_info.value).lower()
-    finally:
-        if env_backup is not None:
-            os.environ["FEISHU_WEBHOOK_URL"] = env_backup
+
+    settings = Settings(_env_file=None)
+    assert settings.feishu_webhook_url is None
+    assert settings.get_webhook_url("default") is None
 
 
 def test_provider_config_selects_separate_databases(tmp_path, monkeypatch) -> None:
