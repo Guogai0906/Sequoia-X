@@ -5,6 +5,9 @@ on:
     # 19:15 China Standard Time (UTC+8) = 11:15 UTC, Monday-Friday
     - cron: "15 11 * * 1-5"
   workflow_dispatch:
+  push:
+    branches:
+      - master
 
 permissions:
   contents: read
