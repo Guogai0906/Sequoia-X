@@ -166,7 +166,8 @@ class AkShareProvider:
         return caps
 
     def trading_days(self, start: date, end: date) -> set[date] | None:
-        frame = self._call(self.client.tool_trade_date_hist_sina, "交易日历")
+        calendar_method = self.client.calendar_trade_date_hist_sina
+        frame = self._call(calendar_method, "交易日历")
         if frame.empty or "trade_date" not in frame:
             raise ProviderError("AkShare 交易日历为空或缺少日期")
         days = pd.to_datetime(frame["trade_date"]).dt.date
