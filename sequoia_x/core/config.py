@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     data_run_timeout_seconds: PositiveInt = 600
     data_min_daily_coverage: float = Field(default=0.9, gt=0, le=1)
     tushare_token: SecretStr | None = None
-    feishu_webhook_url: str = Field(repr=False)
+    feishu_webhook_url: str | None = Field(default=None, repr=False)
     strategy_webhooks: dict[str, str] = Field(default_factory=dict, repr=False)
 
     model_config = SettingsConfigDict(
@@ -107,7 +107,7 @@ class Settings(BaseSettings):
         # 使用 object.__setattr__ 绕过 pydantic 的不可变保护
         object.__setattr__(self, "strategy_webhooks", webhooks)
 
-    def get_webhook_url(self, webhook_key: str) -> str:
+    def get_webhook_url(self, webhook_key: str) -> str | None:
         """
         根据 webhook_key 返回对应的 Webhook URL。
 
@@ -119,7 +119,7 @@ class Settings(BaseSettings):
         Returns:
             对应的 Webhook URL 字符串。
         """
-        return self.strategy_webhooks.get(webhook_key.lower(), self.feishu_webhook_url)
+        return self.strategy_webhooks.get(webhook_key.lower()) or self.feishu_webhook_url
 
 
 _settings: Settings | None = None
@@ -129,13 +129,13 @@ def get_settings() -> Settings:
     """返回全局 Settings 单例。
 
     首次调用时从环境变量或 .env 文件加载配置。
-    若必填字段（feishu_webhook_url）缺失，抛出 pydantic_core.ValidationError。
+    飞书 Webhook 为可选项；未配置时输出本地 Markdown 报告。
 
     Returns:
         Settings: 全局唯一的配置实例。
 
     Raises:
-        pydantic_core.ValidationError: 当必填字段缺失或字段类型不匹配时抛出。
+        pydantic_core.ValidationError: 当字段类型不匹配时抛出。
     """
     global _settings
     if _settings is None:
