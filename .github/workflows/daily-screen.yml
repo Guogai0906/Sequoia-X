@@ -56,11 +56,27 @@ jobs:
       - name: Run daily screening
         run: uv run python main.py
 
-      - name: Upload daily report
+      - name: Convert Markdown report to Word
+        if: always()
+        run: |
+          shopt -s nullglob
+          reports=(reports/*.md)
+          if [ ${#reports[@]} -eq 0 ]; then
+            echo "No Markdown report found; skip Word conversion."
+            exit 0
+          fi
+          python -m pip install --quiet python-docx
+          for report in "${reports[@]}"; do
+            python scripts/markdown_to_docx.py "$report"
+          done
+
+      - name: Upload daily reports (Markdown + Word)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sequoia-x-report-${{ github.run_number }}
-          path: reports/*.md
+          path: |
+            reports/*.md
+            reports/*.docx
           if-no-files-found: warn
           retention-days: 30
